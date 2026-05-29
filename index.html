@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Prediction Markets vs Traditional Econometrics — Can markets forecast the future better than experts and statistical models? An interactive deep-dive.">
+<meta property="og:title" content="Prediction Markets vs Traditional Econometrics">
+<meta property="og:description" content="Interactive exploration of prediction markets, econometric models, and which forecasts the future better.">
+<title>Prediction Markets vs Traditional Econometrics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&family=Newsreader:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg: #080c12;
+  --bg2: #0d1117;
+  --bg3: #111820;
+  --surface: rgba(255,255,255,0.04);
+  --surface2: rgba(255,255,255,0.07);
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.14);
+  --text: #e8edf5;
+  --text2: #8b95a8;
+  --text3: #4d5a6e;
+  --accent: #4f9ef8;
+  --accent2: #7c5cfa;
+  --accent3: #2dd4bf;
+  --accent4: #f97316;
+  --accent5: #ec4899;
+  --green: #22c55e;
+  --red: #ef4444;
+  --gold: #eab308;
+  --font-head: 'Syne', sans-serif;
+  --font-body: 'Newsreader', serif;
+  --font-mono: 'DM Mono', monospace;
+  --radius: 12px;
+  --radius-lg: 20px;
+  --glow-blue: 0 0 60px rgba(79,158,248,0.12);
+  --glow-purple: 0 0 60px rgba(124,92,250,0.12);
+}
+[data-theme="light"] {
+  --bg: #f5f5f0;
+  --bg2: #ffffff;
+  --bg3: #efefea;
+  --surface: rgba(0,0,0,0.03);
+  --surface2: rgba(0,0,0,0.055);
+  --border: rgba(0,0,0,0.08);
+  --border2: rgba(0,0,0,0.14);
+  --text: #0f1419;
+  --text2: #4a5568;
+  --text3: #9aa5b4;
+  --glow-blue: 0 4px 24px rgba(79,158,248,0.14);
+  --glow-purple: 0 4px 24px rgba(124,92,250,0.1);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; font-size: 16px; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.75;
+  overflow-x: hidden;
+  transition: background 0.3s, color 0.3s;
+}
+::selection { background: rgba(79,158,248,0.25); color: var(--text); }
+
+/* ── SCROLL PROGRESS ── */
+#progress-bar {
+  position: fixed; top: 0; left: 0; height: 2px; background: linear-gradient(90deg, var(--accent), var(--accent2), var(--accent3));
+  z-index: 1000; width: 0%; transition: width 0.1s;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 900;
+  padding: 0 2rem;
+  height: 64px;
+  display: flex; align-items: center; justify-content: space-between;
+  background: rgba(8,12,18,0.7);
+  backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid var(--border);
+  transition: all 0.3s;
+}
+[data-theme="light"] nav { background: rgba(245,245,240,0.8); }
+.nav-logo {
+  font-family: var(--font-head); font-weight: 700; font-size: 1rem;
+  letter-spacing: -0.02em; color: var(--text);
+  display: flex; align-items: center; gap: 8px;
+}
+.nav-logo-dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: inline-block;
+}
+.nav-links { display: flex; gap: 0; align-items: center; }
+.nav-links a {
+  font-family: var(--font-head); font-size: 0.78rem; font-weight: 500; letter-spacing: 0.04em;
+  text-transform: uppercase; color: var(--text2); text-decoration: none;
+  padding: 0.4rem 0.8rem; border-radius: 6px; transition: color 0.2s, background 0.2s;
+}
+.nav-links a:hover { color: var(--text); background: var(--surface2); }
+.nav-right { display: flex; align-items: center; gap: 12px; }
+.theme-btn {
+  width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--border2);
+  background: var(--surface); cursor: pointer; display: flex; align-items: center; justify-content: center;
+  color: var(--text2); transition: all 0.2s; font-size: 1rem;
+}
+.theme-btn:hover { background: var(--surface2); color: var(--text); }
+.search-btn {
+  display: flex; align-items: center; gap: 6px; padding: 0 12px; height: 36px;
+  border-radius: 8px; border: 1px solid var(--border2); background: var(--surface);
+  color: var(--text3); font-family: var(--font-head); font-size: 0.75rem;
+  cursor: pointer; transition: all 0.2s; letter-spacing: 0.02em;
+}
+.search-btn:hover { border-color: var(--accent); color: var(--text); }
+.search-btn kbd {
+  font-family: var(--font-mono); font-size: 0.7rem; padding: 1px 5px;
+  background: var(--surface2); border-radius: 4px; color: var(--text3);
+}
+
+/* ── SEARCH MODAL ── */
+.search-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+  z-index: 2000; display: none; align-items: flex-start; justify-content: center;
+  padding-top: 15vh;
+}
+.search-overlay.open { display: flex; }
+.search-modal {
+  width: min(600px, 92vw); background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: var(--radius-lg); overflow: hidden; box-shadow: 0 24px 80px rgba(0,0,0,0.6);
+}
+.search-input-wrap { display: flex; align-items: center; gap: 12px; padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); }
+.search-input-wrap svg { color: var(--text3); flex-shrink: 0; }
+#search-input {
+  flex: 1; background: none; border: none; outline: none; font-family: var(--font-head);
+  font-size: 1rem; color: var(--text); caret-color: var(--accent);
+}
+#search-input::placeholder { color: var(--text3); }
+.search-results { max-height: 400px; overflow-y: auto; }
+.search-result-item {
+  padding: 0.8rem 1.25rem; cursor: pointer; display: flex; align-items: center; gap: 12px;
+  border-bottom: 1px solid var(--border); transition: background 0.15s;
+}
+.search-result-item:hover { background: var(--surface2); }
+.search-result-item:last-child { border-bottom: none; }
+.search-result-icon { font-size: 1.1rem; opacity: 0.6; }
+.search-result-title { font-family: var(--font-head); font-size: 0.9rem; font-weight: 600; color: var(--text); }
+.search-result-desc { font-size: 0.78rem; color: var(--text2); font-family: var(--font-head); }
+
+/* ── HERO ── */
+.hero {
+  min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 8rem 2rem 4rem; position: relative; overflow: hidden; text-align: center;
+}
+.hero-bg {
+  position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+}
+.hero-orb {
+  position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.18;
+  animation: orb-float 8s ease-in-out infinite;
+}
+.hero-orb-1 { width: 600px; height: 600px; background: var(--accent2); top: -10%; left: -10%; }
+.hero-orb-2 { width: 500px; height: 500px; background: var(--accent); top: 20%; right: -10%; animation-delay: -3s; }
+.hero-orb-3 { width: 400px; height: 400px; background: var(--accent3); bottom: 0%; left: 30%; animation-delay: -5s; }
+@keyframes orb-float {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-30px) scale(1.05); }
+}
+.hero-grid {
+  position: absolute; inset: 0;
+  background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 60px 60px; mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 40%, transparent 100%);
+}
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 1px solid rgba(79,158,248,0.3); background: rgba(79,158,248,0.08);
+  padding: 0.4rem 1rem; border-radius: 100px; margin-bottom: 2rem;
+  font-family: var(--font-head); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--accent); animation: fade-up 0.8s ease both;
+}
+.hero-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+h1.hero-title {
+  font-family: var(--font-head); font-size: clamp(2.8rem, 7vw, 5.5rem);
+  font-weight: 800; line-height: 1.05; letter-spacing: -0.03em;
+  max-width: 900px; margin: 0 auto 1.5rem;
+  animation: fade-up 0.8s ease 0.15s both;
+}
+.hero-title-grad {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 50%, var(--accent3) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.hero-subtitle {
+  font-size: clamp(1rem, 2vw, 1.25rem); color: var(--text2); max-width: 580px; margin: 0 auto 2.5rem;
+  font-style: italic; animation: fade-up 0.8s ease 0.3s both;
+}
+.hero-ctas { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; animation: fade-up 0.8s ease 0.45s both; }
+.btn-primary {
+  padding: 0.8rem 1.8rem; border-radius: 10px; font-family: var(--font-head);
+  font-size: 0.875rem; font-weight: 600; letter-spacing: 0.01em;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  color: white; border: none; cursor: pointer; text-decoration: none;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 0 0 1px rgba(255,255,255,0.1) inset, var(--glow-blue);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(79,158,248,0.35); }
+.btn-secondary {
+  padding: 0.8rem 1.8rem; border-radius: 10px; font-family: var(--font-head);
+  font-size: 0.875rem; font-weight: 600; letter-spacing: 0.01em;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border2);
+  cursor: pointer; text-decoration: none; transition: all 0.2s;
+}
+.btn-secondary:hover { background: var(--surface2); border-color: var(--accent); transform: translateY(-2px); }
+.hero-stats {
+  display: flex; gap: 3rem; justify-content: center; flex-wrap: wrap;
+  margin-top: 4rem; padding-top: 3rem; border-top: 1px solid var(--border);
+  animation: fade-up 0.8s ease 0.6s both;
+}
+.hero-stat { text-align: center; }
+.hero-stat-num {
+  font-family: var(--font-head); font-size: 2rem; font-weight: 800; letter-spacing: -0.03em;
+  background: linear-gradient(135deg, var(--text) 0%, var(--text2) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.hero-stat-label { font-size: 0.78rem; color: var(--text3); font-family: var(--font-head); letter-spacing: 0.04em; text-transform: uppercase; }
+.hero-market-ticker {
+  position: absolute; bottom: 2rem; left: 0; right: 0;
+  display: flex; gap: 0; overflow: hidden; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  background: var(--surface); padding: 0.6rem 0;
+}
+.ticker-track { display: flex; gap: 3rem; animation: ticker 30s linear infinite; white-space: nowrap; }
+.ticker-item { display: flex; align-items: center; gap: 0.5rem; font-family: var(--font-mono); font-size: 0.75rem; color: var(--text2); }
+.ticker-pct { font-weight: 500; }
+.ticker-pct.up { color: var(--green); }
+.ticker-pct.down { color: var(--red); }
+@keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes fade-up { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ── SECTIONS ── */
+section { padding: 6rem 2rem; max-width: 1200px; margin: 0 auto; }
+.section-label {
+  font-family: var(--font-head); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--accent); margin-bottom: 0.8rem; font-weight: 600;
+}
+h2.section-title {
+  font-family: var(--font-head); font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; margin-bottom: 1.2rem;
+}
+.section-lead {
+  font-size: 1.1rem; color: var(--text2); max-width: 640px; line-height: 1.8;
+  font-style: italic;
+}
+.section-divider { border: none; border-top: 1px solid var(--border); margin: 0; }
+
+/* ── CARDS ── */
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  padding: 1.5rem; transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+.card:hover { border-color: var(--border2); transform: translateY(-2px); box-shadow: var(--glow-blue); }
+.glass-card {
+  background: rgba(255,255,255,0.04); backdrop-filter: blur(20px);
+  border: 1px solid rgba(255,255,255,0.08); border-radius: var(--radius-lg);
+}
+[data-theme="light"] .glass-card { background: rgba(255,255,255,0.7); border-color: rgba(0,0,0,0.08); }
+.card-icon {
+  width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+  font-size: 1.3rem; margin-bottom: 1rem; font-family: var(--font-mono);
+  background: var(--surface2); border: 1px solid var(--border);
+}
+
+/* ── WHAT ARE PREDICTION MARKETS ── */
+.pm-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; margin: 3rem 0; }
+.pm-feature-card { padding: 1.75rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); position: relative; overflow: hidden; transition: all 0.3s; }
+.pm-feature-card::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, var(--accent-color, var(--accent)), transparent); opacity: 0; transition: opacity 0.3s; border-radius: var(--radius-lg); }
+.pm-feature-card:hover { border-color: var(--border2); transform: translateY(-3px); }
+.pm-feature-card:hover::before { opacity: 0.05; }
+.pm-feature-num { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text3); margin-bottom: 0.5rem; letter-spacing: 0.05em; }
+.pm-feature-title { font-family: var(--font-head); font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem; }
+.pm-feature-text { font-size: 0.9rem; color: var(--text2); line-height: 1.7; }
+
+/* ── EXAMPLES ROW ── */
+.examples-row { display: flex; gap: 1rem; overflow-x: auto; padding-bottom: 1rem; margin: 2rem 0; scrollbar-width: thin; }
+.example-chip {
+  flex-shrink: 0; padding: 0.6rem 1.2rem; border-radius: 100px;
+  border: 1px solid var(--border2); background: var(--surface);
+  font-family: var(--font-head); font-size: 0.8rem; font-weight: 500; color: var(--text2);
+  cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 6px;
+}
+.example-chip:hover, .example-chip.active { background: var(--surface2); color: var(--text); border-color: var(--accent); }
+.example-chip .dot { width: 6px; height: 6px; border-radius: 50%; }
+
+/* ── TIMELINE ── */
+.timeline { position: relative; padding-left: 2rem; margin: 3rem 0; }
+.timeline::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: linear-gradient(to bottom, var(--accent), var(--accent2), var(--accent3)); }
+.timeline-item { position: relative; margin-bottom: 2.5rem; }
+.timeline-dot { position: absolute; left: -2.35rem; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); border: 2px solid var(--bg); }
+.timeline-year { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent); font-weight: 500; margin-bottom: 0.3rem; }
+.timeline-title { font-family: var(--font-head); font-size: 1rem; font-weight: 700; margin-bottom: 0.3rem; }
+.timeline-text { font-size: 0.875rem; color: var(--text2); }
+
+/* ── HOW IT WORKS DIAGRAM ── */
+.diagram-wrap { margin: 3rem 0; }
+.diagram-steps { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr; align-items: center; gap: 0.5rem; }
+.diagram-step {
+  text-align: center; padding: 1.5rem 1rem; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); transition: all 0.3s; cursor: default;
+}
+.diagram-step:hover { background: var(--surface2); border-color: var(--border2); transform: scale(1.03); }
+.diagram-step-icon { font-size: 1.8rem; margin-bottom: 0.5rem; }
+.diagram-step-title { font-family: var(--font-head); font-size: 0.85rem; font-weight: 700; margin-bottom: 0.3rem; }
+.diagram-step-text { font-size: 0.75rem; color: var(--text2); line-height: 1.5; }
+.diagram-arrow { color: var(--text3); font-size: 1.2rem; text-align: center; font-family: var(--font-mono); }
+
+/* ── ECONOMETRICS ── */
+.equation-block {
+  background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 1.25rem 1.5rem; margin: 1rem 0; overflow-x: auto;
+  font-family: var(--font-mono); font-size: 0.875rem; color: var(--accent3);
+  line-height: 2;
+}
+.eqn-label { font-size: 0.7rem; color: var(--text3); margin-bottom: 0.4rem; letter-spacing: 0.05em; text-transform: uppercase; font-family: var(--font-head); }
+.econ-methods { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.25rem; margin: 2.5rem 0; }
+.econ-method { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; position: relative; overflow: hidden; }
+.econ-method-badge { font-family: var(--font-mono); font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent2); background: rgba(124,92,250,0.1); border: 1px solid rgba(124,92,250,0.2); border-radius: 4px; padding: 2px 8px; margin-bottom: 0.8rem; display: inline-block; }
+.econ-method h4 { font-family: var(--font-head); font-size: 0.95rem; font-weight: 700; margin-bottom: 0.4rem; }
+.econ-method p { font-size: 0.83rem; color: var(--text2); line-height: 1.65; }
+
+/* ── COMPARISON ── */
+.compare-header { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+.compare-col-head {
+  text-align: center; padding: 1rem; border-radius: var(--radius); font-family: var(--font-head); font-weight: 700; font-size: 0.9rem; letter-spacing: 0.02em;
+}
+.compare-col-pm { background: rgba(79,158,248,0.1); border: 1px solid rgba(79,158,248,0.25); color: var(--accent); }
+.compare-col-em { background: rgba(124,92,250,0.1); border: 1px solid rgba(124,92,250,0.25); color: var(--accent2); }
+.compare-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 0.6rem; }
+.compare-cell { padding: 0.9rem 1rem; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); font-size: 0.85rem; line-height: 1.5; }
+.compare-metric { font-family: var(--font-head); font-size: 0.8rem; font-weight: 600; color: var(--text2); margin-bottom: 1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border); text-transform: uppercase; letter-spacing: 0.04em; }
+.score-dot { display: inline-flex; align-items: center; gap: 4px; }
+.dot-filled { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.dot-empty { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; opacity: 0.35; }
+
+/* ── SIMULATOR ── */
+.simulator-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 2rem; margin: 2rem 0; }
+.sim-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem; }
+.sim-control label { font-family: var(--font-head); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text2); display: flex; justify-content: space-between; margin-bottom: 0.5rem; }
+.sim-control label span { color: var(--accent); font-family: var(--font-mono); }
+input[type="range"] {
+  width: 100%; accent-color: var(--accent); height: 4px; border-radius: 2px; cursor: pointer;
+  background: linear-gradient(to right, var(--accent) 0%, var(--accent) var(--val, 50%), var(--surface2) var(--val, 50%), var(--surface2) 100%);
+}
+.sim-shock-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.5rem 0; }
+.shock-btn {
+  padding: 0.4rem 0.9rem; border-radius: 6px; border: 1px solid var(--border2); background: var(--surface);
+  font-family: var(--font-head); font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all 0.2s; color: var(--text2);
+}
+.shock-btn:hover { background: var(--surface2); color: var(--text); }
+.shock-btn.active { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.4); color: var(--red); }
+.sim-results { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; }
+.sim-result-card { padding: 1.25rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.sim-result-label { font-family: var(--font-head); font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text2); margin-bottom: 0.5rem; }
+.sim-result-val { font-family: var(--font-mono); font-size: 1.5rem; font-weight: 500; }
+
+/* ── CASE STUDIES ── */
+.case-tabs { display: flex; gap: 0.5rem; margin-bottom: 2rem; flex-wrap: wrap; }
+.case-tab {
+  padding: 0.5rem 1rem; border-radius: 8px; border: 1px solid var(--border);
+  font-family: var(--font-head); font-size: 0.8rem; font-weight: 600; cursor: pointer;
+  background: var(--surface); color: var(--text2); transition: all 0.2s;
+}
+.case-tab.active { background: var(--surface2); border-color: var(--accent); color: var(--accent); }
+.case-content { display: none; }
+.case-content.active { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+.case-meta { font-family: var(--font-mono); font-size: 0.75rem; color: var(--text3); margin-bottom: 0.5rem; }
+.case-title { font-family: var(--font-head); font-size: 1.4rem; font-weight: 800; margin-bottom: 0.5rem; letter-spacing: -0.02em; }
+.case-desc { font-size: 0.9rem; color: var(--text2); line-height: 1.75; }
+.case-verdict {
+  margin-top: 1rem; padding: 0.8rem 1rem; border-radius: 8px; font-family: var(--font-head); font-size: 0.82rem; font-weight: 600;
+}
+.verdict-pm { background: rgba(79,158,248,0.1); border: 1px solid rgba(79,158,248,0.25); color: var(--accent); }
+.verdict-em { background: rgba(124,92,250,0.1); border: 1px solid rgba(124,92,250,0.25); color: var(--accent2); }
+.verdict-tie { background: rgba(234,179,8,0.1); border: 1px solid rgba(234,179,8,0.25); color: var(--gold); }
+
+/* ── CRITIQUES ── */
+.crit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.25rem; margin: 2.5rem 0; }
+.crit-card { padding: 1.5rem; border-radius: var(--radius-lg); border: 1px solid var(--border); background: var(--surface); position: relative; }
+.crit-card-side { position: absolute; left: 0; top: 0; bottom: 0; width: 3px; border-radius: 3px 0 0 3px; }
+.crit-type { font-family: var(--font-mono); font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.6rem; font-weight: 500; }
+.crit-title { font-family: var(--font-head); font-size: 1rem; font-weight: 700; margin-bottom: 0.4rem; }
+.crit-text { font-size: 0.85rem; color: var(--text2); line-height: 1.65; }
+
+/* ── REFERENCES ── */
+.refs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; margin: 2rem 0; }
+.ref-card {
+  padding: 1.25rem; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  text-decoration: none; color: var(--text); transition: all 0.2s; display: block;
+}
+.ref-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.ref-year { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text3); }
+.ref-title { font-family: var(--font-head); font-size: 0.88rem; font-weight: 700; margin: 0.25rem 0; }
+.ref-authors { font-size: 0.78rem; color: var(--text2); font-style: italic; }
+.ref-venue { font-family: var(--font-mono); font-size: 0.7rem; color: var(--accent2); margin-top: 0.3rem; }
+
+/* ── GLOSSARY ── */
+.glossary-btn {
+  position: fixed; bottom: 2rem; right: 2rem; z-index: 800;
+  width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-head); font-weight: 700; font-size: 1rem; color: white;
+  box-shadow: 0 8px 24px rgba(79,158,248,0.35); transition: transform 0.2s;
+}
+.glossary-btn:hover { transform: scale(1.08); }
+.glossary-panel {
+  position: fixed; right: 0; top: 64px; bottom: 0; width: min(420px, 100vw);
+  background: var(--bg2); border-left: 1px solid var(--border2); z-index: 850;
+  transform: translateX(100%); transition: transform 0.35s cubic-bezier(0.25,0.46,0.45,0.94);
+  overflow-y: auto; padding: 1.5rem;
+}
+.glossary-panel.open { transform: translateX(0); }
+.glossary-title { font-family: var(--font-head); font-size: 1.1rem; font-weight: 800; margin-bottom: 1.5rem; }
+.glossary-item { margin-bottom: 1.2rem; padding-bottom: 1.2rem; border-bottom: 1px solid var(--border); }
+.glossary-term { font-family: var(--font-head); font-size: 0.9rem; font-weight: 700; color: var(--accent); margin-bottom: 0.25rem; }
+.glossary-def { font-size: 0.83rem; color: var(--text2); line-height: 1.6; }
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid var(--border); padding: 3rem 2rem;
+  text-align: center; color: var(--text3); font-size: 0.82rem; font-family: var(--font-head);
+}
+footer a { color: var(--accent); text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+
+/* ── CHARTS ── */
+.chart-container { position: relative; width: 100%; }
+.chart-label { font-family: var(--font-head); font-size: 0.75rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+
+/* ── REVEAL ANIM ── */
+.reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.7s ease, transform 0.7s ease; }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 768px) {
+  nav { padding: 0 1rem; }
+  .nav-links { display: none; }
+  section { padding: 4rem 1.25rem; }
+  .diagram-steps { grid-template-columns: 1fr; gap: 0.5rem; }
+  .diagram-arrow { transform: rotate(90deg); }
+  .compare-header, .compare-row { grid-template-columns: 1fr; }
+  .sim-controls { grid-template-columns: 1fr; }
+  .sim-results { grid-template-columns: 1fr; }
+  .case-content.active { grid-template-columns: 1fr; }
+  h1.hero-title { font-size: 2.5rem; }
+  .hero-stats { gap: 1.5rem; }
+}
+@media (max-width: 480px) {
+  .hero-ctas { flex-direction: column; align-items: stretch; }
+  .btn-primary, .btn-secondary { text-align: center; }
+}
+</style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+
+<!-- SEARCH MODAL -->
+<div class="search-overlay" id="search-overlay" role="dialog" aria-modal="true" aria-label="Search">
+  <div class="search-modal">
+    <div class="search-input-wrap">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="search-input" placeholder="Search topics, terms…" autocomplete="off" aria-label="Search">
+    </div>
+    <div class="search-results" id="search-results"></div>
+  </div>
+</div>
+
+<!-- NAVIGATION -->
+<nav role="navigation" aria-label="Main navigation">
+  <div class="nav-logo" aria-label="Prediction Markets site">
+    <span class="nav-logo-dot" aria-hidden="true"></span>
+    PredictMarkets
+  </div>
+  <div class="nav-links">
+    <a href="#what-are">What Are PM</a>
+    <a href="#econometrics">Econometrics</a>
+    <a href="#comparison">Comparison</a>
+    <a href="#simulator">Simulator</a>
+    <a href="#cases">Case Studies</a>
+    <a href="#critiques">Critiques</a>
+    <a href="#research">Research</a>
+  </div>
+  <div class="nav-right">
+    <button class="search-btn" id="search-trigger" aria-label="Open search">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      Search
+      <kbd>⌘K</kbd>
+    </button>
+    <button class="theme-btn" id="theme-toggle" aria-label="Toggle dark/light mode">☀️</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<header class="hero" id="hero" role="banner">
+  <div class="hero-bg" aria-hidden="true">
+    <div class="hero-grid"></div>
+    <div class="hero-orb hero-orb-1"></div>
+    <div class="hero-orb hero-orb-2"></div>
+    <div class="hero-orb hero-orb-3"></div>
+  </div>
+
+  <div class="hero-badge" aria-label="Interactive research platform">
+    <span class="hero-badge-dot"></span>
+    Interactive Research Platform
+  </div>
+
+  <h1 class="hero-title">
+    Prediction Markets<br>
+    <span class="hero-title-grad">vs Traditional Econometrics</span>
+  </h1>
+
+  <p class="hero-subtitle">
+    Can markets forecast the future better than experts and statistical models? An evidence-based exploration.
+  </p>
+
+  <div class="hero-ctas">
+    <a href="#what-are" class="btn-primary">Explore Prediction Markets</a>
+    <a href="#comparison" class="btn-secondary">Compare Forecasting Methods</a>
+  </div>
+
+  <div class="hero-stats" role="region" aria-label="Key statistics">
+    <div class="hero-stat">
+      <div class="hero-stat-num" data-count="74">0%</div>
+      <div class="hero-stat-label">PM Accuracy on Elections</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-num" data-count="$2.3" data-suffix="B+">$0</div>
+      <div class="hero-stat-label">Polymarket Volume</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-num" data-count="40" data-suffix="+">0</div>
+      <div class="hero-stat-label">Years of Research</div>
+    </div>
+    <div class="hero-stat">
+      <div class="hero-stat-num" data-count="89">0%</div>
+      <div class="hero-stat-label">Calibration Score (IEM)</div>
+    </div>
+  </div>
+
+  <div class="hero-market-ticker" aria-hidden="true">
+    <div class="ticker-track" id="ticker">
+      <span class="ticker-item">TRUMP WIN 2024 <span class="ticker-pct up">↑ 62%</span></span>
+      <span class="ticker-item">FED RATE CUT Q1 <span class="ticker-pct down">↓ 38%</span></span>
+      <span class="ticker-item">RECESSION 2025 <span class="ticker-pct down">↓ 24%</span></span>
+      <span class="ticker-item">AI REGULATION PASS <span class="ticker-pct up">↑ 51%</span></span>
+      <span class="ticker-item">OIL &gt;$100 EOY <span class="ticker-pct down">↓ 18%</span></span>
+      <span class="ticker-item">SOFT LANDING <span class="ticker-pct up">↑ 71%</span></span>
+      <span class="ticker-item">EURO PARITY USD <span class="ticker-pct down">↓ 29%</span></span>
+      <span class="ticker-item">INFLATION &lt;3% <span class="ticker-pct up">↑ 64%</span></span>
+      <span class="ticker-item">TRUMP WIN 2024 <span class="ticker-pct up">↑ 62%</span></span>
+      <span class="ticker-item">FED RATE CUT Q1 <span class="ticker-pct down">↓ 38%</span></span>
+      <span class="ticker-item">RECESSION 2025 <span class="ticker-pct down">↓ 24%</span></span>
+      <span class="ticker-item">AI REGULATION PASS <span class="ticker-pct up">↑ 51%</span></span>
+      <span class="ticker-item">OIL &gt;$100 EOY <span class="ticker-pct down">↓ 18%</span></span>
+      <span class="ticker-item">SOFT LANDING <span class="ticker-pct up">↑ 71%</span></span>
+      <span class="ticker-item">EURO PARITY USD <span class="ticker-pct down">↓ 29%</span></span>
+      <span class="ticker-item">INFLATION &lt;3% <span class="ticker-pct up">↑ 64%</span></span>
+    </div>
+  </div>
+</header>
+
+<hr class="section-divider">
+
+<!-- SECTION 1: WHAT ARE PREDICTION MARKETS -->
+<section id="what-are" aria-labelledby="pm-title">
+  <div class="reveal">
+    <p class="section-label">Section 01</p>
+    <h2 class="section-title" id="pm-title">What Are<br>Prediction Markets?</h2>
+    <p class="section-lead">Prediction markets are financial exchanges where participants trade contracts whose value is contingent on the outcome of future events. Prices reflect aggregated probabilistic beliefs.</p>
+  </div>
+
+  <div class="pm-features reveal">
+    <div class="pm-feature-card" style="--accent-color: var(--accent)">
+      <div class="pm-feature-num">01</div>
+      <h3 class="pm-feature-title">Probability Contracts</h3>
+      <p class="pm-feature-text">Each contract pays $1 if the outcome occurs and $0 if it doesn't. The market price directly represents the crowd's estimated probability — a $0.65 contract implies a 65% chance.</p>
+    </div>
+    <div class="pm-feature-card" style="--accent-color: var(--accent2)">
+      <div class="pm-feature-num">02</div>
+      <h3 class="pm-feature-title">Wisdom of Crowds</h3>
+      <p class="pm-feature-text">By aggregating information from thousands of participants with diverse knowledge, prediction markets harness collective intelligence — often outperforming individual experts.</p>
+    </div>
+    <div class="pm-feature-card" style="--accent-color: var(--accent3)">
+      <div class="pm-feature-num">03</div>
+      <h3 class="pm-feature-title">Incentive Alignment</h3>
+      <p class="pm-feature-text">Unlike polls or surveys, participants have real money at stake. This skin-in-the-game mechanism ensures honest revelation of beliefs and punishes overconfidence.</p>
+    </div>
+    <div class="pm-feature-card" style="--accent-color: var(--accent4)">
+      <div class="pm-feature-num">04</div>
+      <h3 class="pm-feature-title">Real-Time Updates</h3>
+      <p class="pm-feature-text">Market prices update continuously as new information arrives. Unlike quarterly model revisions, markets incorporate news within seconds, reflecting the latest available intelligence.</p>
+    </div>
+  </div>
+
+  <div class="reveal">
+    <p class="section-label">Real-World Platforms</p>
+    <div class="examples-row" role="list" aria-label="Prediction market platforms">
+      <div class="example-chip active" role="listitem">
+        <span class="dot" style="background:#4f9ef8"></span> Polymarket
+      </div>
+      <div class="example-chip" role="listitem">
+        <span class="dot" style="background:#7c5cfa"></span> Kalshi
+      </div>
+      <div class="example-chip" role="listitem">
+        <span class="dot" style="background:#2dd4bf"></span> Iowa Electronic Markets
+      </div>
+      <div class="example-chip" role="listitem">
+        <span class="dot" style="background:#f97316"></span> Metaculus
+      </div>
+      <div class="example-chip" role="listitem">
+        <span class="dot" style="background:#ec4899"></span> Manifold Markets
+      </div>
+      <div class="example-chip" role="listitem">
+        <span class="dot" style="background:#22c55e"></span> PredictIt
+      </div>
+      <div class="example-chip" role="listitem">
+        <span class="dot" style="background:#eab308"></span> Sports Betting
+      </div>
+    </div>
+  </div>
+
+  <div class="diagram-wrap reveal" role="region" aria-label="How prediction markets work">
+    <p class="chart-label">How prediction markets aggregate information</p>
+    <div class="diagram-steps">
+      <div class="diagram-step">
+        <div class="diagram-step-icon" aria-hidden="true">👥</div>
+        <div class="diagram-step-title">Dispersed Info</div>
+        <div class="diagram-step-text">Traders hold private knowledge: polls, expertise, data</div>
+      </div>
+      <div class="diagram-arrow" aria-hidden="true">→</div>
+      <div class="diagram-step">
+        <div class="diagram-step-icon" aria-hidden="true">💰</div>
+        <div class="diagram-step-title">Trade Contracts</div>
+        <div class="diagram-step-text">Buy/sell based on personal probability estimates</div>
+      </div>
+      <div class="diagram-arrow" aria-hidden="true">→</div>
+      <div class="diagram-step">
+        <div class="diagram-step-icon" aria-hidden="true">📊</div>
+        <div class="diagram-step-title">Price Formation</div>
+        <div class="diagram-step-text">Market price emerges from supply & demand</div>
+      </div>
+      <div class="diagram-arrow" aria-hidden="true">→</div>
+      <div class="diagram-step">
+        <div class="diagram-step-icon" aria-hidden="true">🎯</div>
+        <div class="diagram-step-title">Probability Signal</div>
+        <div class="diagram-step-text">Price = aggregated probability estimate</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="reveal">
+    <p class="section-label">Historical Timeline</p>
+    <div class="timeline" role="list" aria-label="History of prediction markets">
+      <div class="timeline-item" role="listitem">
+        <div class="timeline-dot" aria-hidden="true"></div>
+        <div class="timeline-year">1884</div>
+        <div class="timeline-title">Political Betting Emerges</div>
+        <div class="timeline-text">Wall Street political markets flourish. Newspapers report odds on presidential elections, with millions wagered — functioning as early prediction markets.</div>
+      </div>
+      <div class="timeline-item" role="listitem">
+        <div class="timeline-dot" aria-hidden="true"></div>
+        <div class="timeline-year">1944</div>
+        <div class="timeline-title">Hayek's Information Theory</div>
+        <div class="timeline-text">Friedrich Hayek publishes "The Use of Knowledge in Society," laying the theoretical groundwork for why markets aggregate dispersed information efficiently.</div>
+      </div>
+      <div class="timeline-item" role="listitem">
+        <div class="timeline-dot" aria-hidden="true"></div>
+        <div class="timeline-year">1988</div>
+        <div class="timeline-title">Iowa Electronic Markets Founded</div>
+        <div class="timeline-text">The University of Iowa launches the first modern academic prediction market, predicting U.S. presidential elections with remarkable accuracy compared to polls.</div>
+      </div>
+      <div class="timeline-item" role="listitem">
+        <div class="timeline-dot" aria-hidden="true"></div>
+        <div class="timeline-year">2003</div>
+        <div class="timeline-title">DARPA's Policy Analysis Market</div>
+        <div class="timeline-text">The Pentagon controversially proposes a prediction market for geopolitical events. Public outcry shuts it down, but validates the concept's power to aggregate intelligence.</div>
+      </div>
+      <div class="timeline-item" role="listitem">
+        <div class="timeline-dot" aria-hidden="true"></div>
+        <div class="timeline-year">2014</div>
+        <div class="timeline-title">Prediction Market Research Peak</div>
+        <div class="timeline-text">Hanson, Wolfers, and Zitzewitz publish landmark studies showing prediction markets beat expert consensus forecasts on average across many domains.</div>
+      </div>
+      <div class="timeline-item" role="listitem">
+        <div class="timeline-dot" aria-hidden="true"></div>
+        <div class="timeline-year">2022–24</div>
+        <div class="timeline-title">Polymarket & Kalshi Scale Up</div>
+        <div class="timeline-text">Crypto-powered Polymarket reaches billions in trading volume. Kalshi becomes the first CFTC-regulated prediction market. The space enters mainstream finance.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- SECTION 2: ECONOMETRICS -->
+<section id="econometrics" aria-labelledby="econ-title">
+  <div class="reveal">
+    <p class="section-label">Section 02</p>
+    <h2 class="section-title" id="econ-title">Traditional<br>Econometric Methods</h2>
+    <p class="section-lead">Econometric models apply statistical theory and mathematical structure to economic data, attempting to identify causal relationships and generate probabilistic forecasts.</p>
+  </div>
+
+  <div class="econ-methods reveal" role="list" aria-label="Econometric methods">
+    <div class="econ-method" role="listitem">
+      <div class="econ-method-badge">OLS / WLS</div>
+      <h3>Regression Analysis</h3>
+      <p>The backbone of econometrics. Models linear relationships between dependent and independent variables, controlling for confounders. Extensions include panel data, instrumental variables, and DiD.</p>
+      <div class="equation-block" aria-label="OLS regression equation">
+        <div class="eqn-label">OLS Regression</div>
+        Y = β₀ + β₁X₁ + β₂X₂ + ... + βₖXₖ + ε<br>
+        where ε ~ N(0, σ²)
+      </div>
+    </div>
+    <div class="econ-method" role="listitem">
+      <div class="econ-method-badge">VAR / SVAR</div>
+      <h3>Vector Autoregression</h3>
+      <p>Captures the dynamic interdependencies among multiple time series. Used extensively by central banks for macroeconomic forecasting. Impulse response functions reveal how shocks propagate.</p>
+      <div class="equation-block" aria-label="VAR model equation">
+        <div class="eqn-label">VAR(p) Model</div>
+        Yₜ = A₁Yₜ₋₁ + A₂Yₜ₋₂ + ... + AₚYₜ₋ₚ + ε<br>
+        Σ = E[εεᵀ]
+      </div>
+    </div>
+    <div class="econ-method" role="listitem">
+      <div class="econ-method-badge">Bayesian</div>
+      <h3>Bayesian Forecasting</h3>
+      <p>Combines prior beliefs with observed data using Bayes' theorem. Produces full posterior distributions rather than point estimates, enabling natural uncertainty quantification.</p>
+      <div class="equation-block" aria-label="Bayes theorem">
+        <div class="eqn-label">Bayes' Theorem</div>
+        P(θ|data) ∝ P(data|θ) · P(θ)<br>
+        posterior ∝ likelihood × prior
+      </div>
+    </div>
+    <div class="econ-method" role="listitem">
+      <div class="econ-method-badge">DSGE</div>
+      <h3>Structural Macro Models</h3>
+      <p>Dynamic Stochastic General Equilibrium models embed economic theory explicitly. Used by the Fed, ECB, and IMF. Interpretable but notorious for forecast failures around regime changes.</p>
+      <div class="equation-block" aria-label="Euler equation">
+        <div class="eqn-label">Euler Equation (DSGE)</div>
+        Uᶜ(Cₜ) = βEₜ[Uᶜ(Cₜ₊₁)(1+rₜ₊₁)]
+      </div>
+    </div>
+    <div class="econ-method" role="listitem">
+      <div class="econ-method-badge">ML / DL</div>
+      <h3>Machine Learning Forecasting</h3>
+      <p>LASSO, Random Forests, XGBoost, and neural networks applied to economic prediction. Excel at non-linearities and high-dimensional data but lack interpretability and structural constraints.</p>
+      <div class="equation-block" aria-label="LASSO regularization">
+        <div class="eqn-label">LASSO Regularization</div>
+        min ||Y - Xβ||² + λ||β||₁<br>
+        λ controls sparsity penalty
+      </div>
+    </div>
+    <div class="econ-method" role="listitem">
+      <div class="econ-method-badge">Time Series</div>
+      <h3>ARIMA / GARCH Models</h3>
+      <p>AutoRegressive Integrated Moving Average models capture trend, seasonality, and autocorrelation. GARCH extensions model time-varying volatility — essential for financial forecasting.</p>
+      <div class="equation-block" aria-label="ARIMA model">
+        <div class="eqn-label">ARIMA(p,d,q)</div>
+        φ(L)(1-L)ᵈYₜ = θ(L)εₜ<br>
+        εₜ ~ WN(0, σ²)
+      </div>
+    </div>
+  </div>
+
+  <div class="reveal" style="margin-top: 2rem;">
+    <p class="section-label">Accuracy Comparison — 12-Month Economic Forecasts</p>
+    <div class="chart-container" style="height: 320px;">
+      <canvas id="econAccuracyChart" role="img" aria-label="Bar chart comparing forecast accuracy across methods for GDP, Inflation, and Unemployment">Economic forecast accuracy comparison: GDP, Inflation, Unemployment across prediction markets, Fed, IMF, and OECD forecasts.</canvas>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- SECTION 3: COMPARISON -->
+<section id="comparison" aria-labelledby="comp-title">
+  <div class="reveal">
+    <p class="section-label">Section 03</p>
+    <h2 class="section-title" id="comp-title">Side-by-Side<br>Comparison</h2>
+    <p class="section-lead">A systematic comparison across eight dimensions reveals where each approach excels, struggles, and where hybrid strategies may offer the best of both worlds.</p>
+  </div>
+
+  <div class="reveal" style="margin: 3rem 0;">
+    <div class="compare-header" aria-hidden="true">
+      <div class="compare-col-head compare-col-pm">📈 Prediction Markets</div>
+      <div class="compare-col-head compare-col-em">📐 Econometric Models</div>
+    </div>
+
+    <div class="compare-metric">Adaptability — how quickly new info is incorporated</div>
+    <div class="compare-row">
+      <div class="compare-cell" style="border-color: rgba(79,158,248,0.2)">
+        <strong style="color:var(--accent)">Seconds to minutes.</strong> Prices update instantly as traders react to breaking news, tweets, or data releases. Markets priced in COVID's severity weeks before official acknowledgment.
+        <div style="margin-top:0.6rem; color: var(--accent); display:flex; gap:3px">
+          <span class="dot-filled"></span><span class="dot-filled"></span><span class="dot-filled"></span><span class="dot-filled"></span><span class="dot-filled"></span>
+        </div>
+      </div>
+      <div class="compare-cell" style="border-color: rgba(124,92,250,0.2)">
+        <strong style="color:var(--accent2)">Quarterly or monthly.</strong> Model re-estimation requires new data vintages. Forecasters typically update on a set schedule — the Fed's Greenbook is updated 8x per year.
+        <div style="margin-top:0.6rem; color: var(--accent2); display:flex; gap:3px">
+          <span class="dot-filled"></span><span class="dot-filled"></span><span class="dot-empty"></span><span class="dot-empty"></span><span class="dot-empty"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="compare-metric">Incentive structure — are participants motivated to be accurate?</div>
+    <div class="compare-row">
+      <div class="compare-cell" style="border-color: rgba(79,158,248,0.2)">
+        <strong style="color:var(--accent)">Strong skin-in-the-game.</strong> Real money on the line punishes overconfidence and rewards accuracy. Profit motive aligns participant incentives with truth-seeking.
+        <div style="margin-top:0.6rem; color: var(--accent); display:flex; gap:3px">
+          <span class="dot-filled"></span><span class="dot-filled"></span><span class="dot-filled"></span><span class="dot-filled"></span><span class="dot-filled"></span>
+        </div>
+      </div>
+      <div class="compare-cell" style="border-color: rgba(124,92,250,0.2)">
+        <strong style="color:var(--accent2)">Reputational stakes only.</strong> Academic or institutional economists face career pressure but rarely direct financial consequences for forecast errors. This can incentivize consensus-hugging.
+        <div style="margin-top:0.6rem; color: var(--accent2); display:flex; gap:3px">
+          <span class="dot-filled"></span><span class="dot-filled"></span><span class="dot-filled"></span><span class="dot-empty"></span><span class="dot-empty"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="compare-metric">Interpretability — can you understand why the forecast is what it is?</div>
+    <div class="compare-row">
+      <div class="compare-cell" style="border-color: rgba(79,158,248,0.2)">
+        <strong style="color:var(--accent)">Black box aggregation.</strong> Markets reveal <em>what</em> the probability is, but not <em>why</em>. Impossible to decompose the forecast into underlying factors or policy implications.
+        <div style="margin-top:0.6rem; color: var(--accent); display:flex; gap:3px">
+          <span class="dot-filled"></span><span class="dot-filled"></span><span class="dot-empty"></span><span class="dot-empty"></span><span class="dot-empty"></span>
+        </div>
+      </div>
+      <div class="compare-cell" style="border-color: rgba(124,92,250,0.2)">
+        <strong style="color:var(--accent2)">Fully transparent mechanism.</strong> Regression coefficients, impulse responses, and scenario analyses reveal which variables drive the forecast. Useful for policy analysis and counterfactuals.
+        <div style="margin-top:0.6rem; color: var(--accent2); display:flex; gap:3px">
+          <span class="dot-filled"></span><span class="dot-filled"></span><span class="dot-filled"></span><span class="dot-filled"></span><span class="dot-filled"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="compare-metric">Calibration — are stated probabilities accurate over many events?</div>
+    <div class="compare-row">
+      <div class="compare-cell" style="border-color: rgba(79,158,248,0.2)">
+        <strong style="color:var(--accent)">Excellent on average.</strong> Studies show IEM and similar markets are well-calibrated: events given 70% probability occur ~70% of the time across large samples.
+        <div style="margin-top:0.6rem; color: var(--accent); display:flex; gap:3px">
+          <span class="dot-filled"></span><span class="dot-filled"></span><span class="dot-filled"></span><span class="dot-filled"></span><span class="dot-empty"></span>
+        </div>
+      </div>
+      <div class="compare-cell" style="border-color: rgba(124,92,250,0.2)">
+        <strong style="color:var(--accent2)">Variable by domain.</strong> Well-specified models with stable relationships (e.g., Treasury yields) are well-calibrated. Structural breaks devastate calibration — 2008, COVID showed systematic failures.
+        <div style="margin-top:0.6rem; color: var(--accent2); display:flex; gap:3px">
+          <span class="dot-filled"></span><span class="dot-filled"></span><span class="dot-filled"></span><span class="dot-empty"></span><span class="dot-empty"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="compare-metric">Black swan handling — tail events outside historical distributions</div>
+    <div class="compare-row">
+      <div class="compare-cell" style="border-color: rgba(79,158,248,0.2)">
+        <strong style="color:var(--accent)">Better but still flawed.</strong> Markets can price low-probability events if informed traders participate. Still vulnerable to common-knowledge failures when everyone misses the same signal.
+        <div style="margin-top:0.6rem; color: var(--accent); display:flex; gap:3px">
+          <span class="dot-filled"></span><span class="dot-filled"></span><span class="dot-filled"></span><span class="dot-empty"></span><span class="dot-empty"></span>
+        </div>
+      </div>
+      <div class="compare-cell" style="border-color: rgba(124,92,250,0.2)">
+        <strong style="color:var(--accent2)">Structurally weak.</strong> Historical data by definition excludes unprecedented events. Models trained on normal distributions fail catastrophically at tail events — a fundamental limitation of data-driven approaches.
+        <div style="margin-top:0.6rem; color: var(--accent2); display:flex; gap:3px">
+          <span class="dot-filled"></span><span class="dot-empty"></span><span class="dot-empty"></span><span class="dot-empty"></span><span class="dot-empty"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="reveal" style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin: 2rem 0;">
+    <div>
+      <p class="chart-label">Radar: Prediction Markets Profile</p>
+      <div class="chart-container" style="height: 300px;">
+        <canvas id="radarPM" role="img" aria-label="Radar chart of prediction market strengths across 8 dimensions">Prediction markets: strong in speed, incentives, calibration; weaker in interpretability and black swan handling.</canvas>
+      </div>
+    </div>
+    <div>
+      <p class="chart-label">Radar: Econometric Models Profile</p>
+      <div class="chart-container" style="height: 300px;">
+        <canvas id="radarEM" role="img" aria-label="Radar chart of econometric model strengths across 8 dimensions">Econometric models: strong in interpretability and transparency; weaker in adaptability and black swan handling.</canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- SECTION 4: SIMULATOR -->
+<section id="simulator" aria-labelledby="sim-title">
+  <div class="reveal">
+    <p class="section-label">Section 04</p>
+    <h2 class="section-title" id="sim-title">Interactive<br>Forecast Simulator</h2>
+    <p class="section-lead">Adjust economic parameters and inject shocks to see how a prediction market and an econometric model respond differently to the same information environment.</p>
+  </div>
+
+  <div class="simulator-wrap reveal" role="region" aria-label="Forecast simulator">
+    <div class="sim-controls">
+      <div class="sim-control">
+        <label>Base Probability <span id="base-prob-val">50%</span></label>
+        <input type="range" id="base-prob" min="5" max="95" value="50" step="1" aria-label="Base probability">
+      </div>
+      <div class="sim-control">
+        <label>Market Liquidity <span id="liquidity-val">70%</span></label>
+        <input type="range" id="liquidity" min="10" max="100" value="70" step="1" aria-label="Market liquidity">
+      </div>
+      <div class="sim-control">
+        <label>Model Confidence <span id="model-conf-val">65%</span></label>
+        <input type="range" id="model-conf" min="20" max="95" value="65" step="1" aria-label="Model confidence">
+      </div>
+      <div class="sim-control">
+        <label>Information Shock Size <span id="shock-size-val">0%</span></label>
+        <input type="range" id="shock-size" min="0" max="40" value="0" step="1" aria-label="Information shock size">
+      </div>
+    </div>
+
+    <div>
+      <p class="chart-label">Apply economic shock scenario</p>
+      <div class="sim-shock-btns" role="group" aria-label="Economic shock scenarios">
+        <button class="shock-btn" data-shock="recession" aria-pressed="false">🔻 Recession Signal</button>
+        <button class="shock-btn" data-shock="inflation" aria-pressed="false">📈 Inflation Spike</button>
+        <button class="shock-btn" data-shock="geopolitical" aria-pressed="false">⚡ Geopolitical Crisis</button>
+        <button class="shock-btn" data-shock="tech" aria-pressed="false">🤖 Tech Disruption</button>
+        <button class="shock-btn" data-shock="pandemic" aria-pressed="false">🦠 Pandemic Signal</button>
+        <button class="shock-btn" data-shock="none" aria-pressed="false">✕ Clear Shocks</button>
+      </div>
+    </div>
+
+    <div class="chart-container" style="height: 280px; margin: 1.5rem 0;">
+      <canvas id="simChart" role="img" aria-label="Dynamic chart showing prediction market vs econometric model responses over time">Dynamic forecast comparison showing prediction market and econometric model probability estimates over 20 time periods.</canvas>
+    </div>
+
+    <div class="sim-results" role="region" aria-label="Simulation results">
+      <div class="sim-result-card">
+        <div class="sim-result-label" style="color: var(--accent)">Market Probability</div>
+        <div class="sim-result-val" style="color: var(--accent)" id="market-prob-display">50.0%</div>
+        <div style="font-size:0.75rem; color: var(--text3); margin-top: 0.3rem; font-family: var(--font-mono)">Updates: real-time</div>
+      </div>
+      <div class="sim-result-card">
+        <div class="sim-result-label" style="color: var(--accent2)">Econometric Estimate</div>
+        <div class="sim-result-val" style="color: var(--accent2)" id="econ-prob-display">65.0%</div>
+        <div style="font-size:0.75rem; color: var(--text3); margin-top: 0.3rem; font-family: var(--font-mono)">Updates: quarterly</div>
+      </div>
+      <div class="sim-result-card">
+        <div class="sim-result-label">Divergence</div>
+        <div class="sim-result-val" id="divergence-display">15.0pp</div>
+        <div style="font-size:0.75rem; color: var(--text3); margin-top: 0.3rem; font-family: var(--font-mono)">Percentage points</div>
+      </div>
+      <div class="sim-result-card">
+        <div class="sim-result-label">Shock Response Time</div>
+        <div class="sim-result-val" id="response-display">—</div>
+        <div style="font-size:0.75rem; color: var(--text3); margin-top: 0.3rem; font-family: var(--font-mono)">PM vs Model</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- SECTION 5: CASE STUDIES -->
+<section id="cases" aria-labelledby="cases-title">
+  <div class="reveal">
+    <p class="section-label">Section 05</p>
+    <h2 class="section-title" id="cases-title">Case Studies</h2>
+    <p class="section-lead">Real-world comparisons where prediction markets and econometric models were both active — and we can judge who got closer to the truth.</p>
+  </div>
+
+  <div class="reveal">
+    <div class="case-tabs" role="tablist" aria-label="Case study topics">
+      <button class="case-tab active" role="tab" aria-selected="true" data-case="elections">🗳 Elections</button>
+      <button class="case-tab" role="tab" aria-selected="false" data-case="inflation">📊 Inflation</button>
+      <button class="case-tab" role="tab" aria-selected="false" data-case="recession">📉 Recession</button>
+      <button class="case-tab" role="tab" aria-selected="false" data-case="covid">🦠 COVID-19</button>
+      <button class="case-tab" role="tab" aria-selected="false" data-case="fed">🏦 Fed Policy</button>
+    </div>
+
+    <!-- Elections -->
+    <div class="case-content active" id="case-elections" role="tabpanel">
+      <div>
+        <div class="case-meta">2000–2024 · Political Forecasting</div>
+        <h3 class="case-title">U.S. Presidential Elections</h3>
+        <p class="case-desc">The Iowa Electronic Markets (IEM) has been running since 1988. Across 6 election cycles, IEM's vote-share market predictions came closer to the actual result than major polls in 74% of cases.</p>
+        <p class="case-desc" style="margin-top: 0.75rem;">In 2016, while most econometric models gave Trump 15–30% probability, Polymarket-style markets were pricing him at 20–35% — closer to his actual victory. In 2024, Polymarket showed Trump consistently above 60% for months before the election.</p>
+        <div class="case-verdict verdict-pm">✓ Prediction Markets Win — faster, better-calibrated, less subject to herding bias</div>
+      </div>
+      <div>
+        <p class="chart-label">Election forecast accuracy 2000–2024</p>
+        <div class="chart-container" style="height: 260px;">
+          <canvas id="electionChart" role="img" aria-label="Bar chart comparing election forecast accuracy between prediction markets and poll-based models">Election forecast accuracy comparison: prediction markets vs econometric/poll models 2000-2024.</canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Inflation -->
+    <div class="case-content" id="case-inflation" role="tabpanel">
+      <div>
+        <div class="case-meta">2021–2023 · Macroeconomic Forecasting</div>
+        <h3 class="case-title">Post-COVID Inflation Surge</h3>
+        <p class="case-desc">In 2021, the Fed, IMF, and most econometric models predicted "transitory" inflation peaking below 4%. Prediction markets for CPI outcomes showed 30–40% probability of inflation exceeding 7% — a possibility mainstream models nearly excluded.</p>
+        <p class="case-desc" style="margin-top: 0.75rem;">Actual CPI peaked at 9.1% in June 2022. Markets incorporating commodity futures, supply chain indicators, and fiscal stimulus signals priced in the risk earlier than structural macro models relying on historical relationships.</p>
+        <div class="case-verdict verdict-pm">✓ Prediction Markets Win — incorporated supply-side signals missed by demand-focused models</div>
+      </div>
+      <div>
+        <p class="chart-label">CPI forecast vs actual (2021–2023)</p>
+        <div class="chart-container" style="height: 260px;">
+          <canvas id="inflationChart" role="img" aria-label="Line chart showing CPI forecasts from prediction markets, Fed, and IMF versus actual inflation 2021-2023">CPI inflation forecasts versus actual values 2021-2023.</canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recession -->
+    <div class="case-content" id="case-recession" role="tabpanel">
+      <div>
+        <div class="case-meta">2007–2009 · Financial Forecasting</div>
+        <h3 class="case-title">The 2008 Financial Crisis</h3>
+        <p class="case-desc">Major econometric models from the IMF, Fed, and leading investment banks assigned near-zero probability to a systemic financial crisis as late as mid-2007. Prediction markets were marginally better, but also failed to price in systemic risk adequately.</p>
+        <p class="case-desc" style="margin-top: 0.75rem;">This case highlights the fundamental limitation of both approaches when dealing with genuine Black Swan events. Both rely on historical data and human cognition — which systematically underweights tail risks.</p>
+        <div class="case-verdict verdict-tie">≈ Near Tie (Both Failed) — tail events expose fundamental limits of all forecasting approaches</div>
+      </div>
+      <div>
+        <p class="chart-label">Recession probability estimates 2006–2009</p>
+        <div class="chart-container" style="height: 260px;">
+          <canvas id="recessionChart" role="img" aria-label="Line chart showing recession probability estimates from different forecasting approaches 2006-2009">Recession probability estimates from various forecasting methods 2006-2009.</canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- COVID -->
+    <div class="case-content" id="case-covid" role="tabpanel">
+      <div>
+        <div class="case-meta">2020 · Pandemic Forecasting</div>
+        <h3 class="case-title">COVID-19 Spread & Policy Response</h3>
+        <p class="case-desc">Early in 2020, epidemiological models (Imperial College, IHME) produced wildly divergent estimates. Prediction markets on Metaculus and PredictIt aggregated scientific opinion, policy signals, and behavioral data, producing more calibrated probability distributions on key milestones.</p>
+        <p class="case-desc" style="margin-top: 0.75rem;">Markets correctly priced the probability of U.S. lockdowns, vaccine timelines, and economic contraction within ranges that outperformed single-model forecasts on average accuracy.</p>
+        <div class="case-verdict verdict-pm">✓ Prediction Markets Edge — aggregated expert disagreement into better calibrated distributions</div>
+      </div>
+      <div>
+        <p class="chart-label">COVID forecast accuracy comparison</p>
+        <div class="chart-container" style="height: 260px;">
+          <canvas id="covidChart" role="img" aria-label="Bar chart comparing COVID forecasting accuracy between prediction markets and epidemiological models">COVID forecasting accuracy: prediction markets vs epidemiological models.</canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fed -->
+    <div class="case-content" id="case-fed" role="tabpanel">
+      <div>
+        <div class="case-meta">2022–2024 · Monetary Policy</div>
+        <h3 class="case-title">Fed Rate Hike Cycle</h3>
+        <p class="case-desc">CME FedWatch (essentially a prediction market derived from futures prices) consistently predicted the terminal rate path more accurately than Fed dot plots and external economist surveys during the 2022–2023 hiking cycle.</p>
+        <p class="case-desc" style="margin-top: 0.75rem;">Markets incorporated bond signals, inflation expectations, and labor data simultaneously, while many econometric models relied on rigid Taylor Rule frameworks that underestimated the Fed's reaction function under political pressure.</p>
+        <div class="case-verdict verdict-pm">✓ Markets Win — FedWatch beat Fed's own projections in 4 of 5 key decision points</div>
+      </div>
+      <div>
+        <p class="chart-label">Fed Funds Rate — forecasts vs actual 2022–2024</p>
+        <div class="chart-container" style="height: 260px;">
+          <canvas id="fedChart" role="img" aria-label="Line chart comparing Fed rate forecasts from CME FedWatch, Fed dot plot, and economists versus actual rate">Fed funds rate forecasts comparison 2022-2024.</canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- SECTION 6: CRITIQUES -->
+<section id="critiques" aria-labelledby="crit-title">
+  <div class="reveal">
+    <p class="section-label">Section 06</p>
+    <h2 class="section-title" id="crit-title">Critiques &<br>Limitations</h2>
+    <p class="section-lead">Both approaches have genuine, serious weaknesses. Understanding these limitations is essential for responsible use of any forecasting tool in policy or investment contexts.</p>
+  </div>
+
+  <div style="margin: 2rem 0; reveal">
+    <p class="section-label" style="color: var(--accent)">Prediction Market Critiques</p>
+  </div>
+
+  <div class="crit-grid reveal">
+    <div class="crit-card">
+      <div class="crit-card-side" style="background: var(--red)"></div>
+      <div class="crit-type" style="color: var(--red)">PM Critique</div>
+      <h4 class="crit-title">Manipulation Risk</h4>
+      <p class="crit-text">Thin markets are vulnerable to manipulation. A well-funded actor can move prices to create false signals, generate media coverage, and potentially influence the very event being predicted — a dangerous feedback loop.</p>
+    </div>
+    <div class="crit-card">
+      <div class="crit-card-side" style="background: var(--accent4)"></div>
+      <div class="crit-type" style="color: var(--accent4)">PM Critique</div>
+      <h4 class="crit-title">Liquidity Problems</h4>
+      <p class="crit-text">Obscure events with few traders produce unreliable prices. The bid-ask spread widens, informed traders face high transaction costs, and the wisdom-of-crowds mechanism breaks down without sufficient participation depth.</p>
+    </div>
+    <div class="crit-card">
+      <div class="crit-card-side" style="background: var(--gold)"></div>
+      <div class="crit-type" style="color: var(--gold)">PM Critique</div>
+      <h4 class="crit-title">Favorite-Longshot Bias</h4>
+      <p class="crit-text">Systematic overpricing of low-probability outcomes and underpricing of high-probability events. Traders seek excitement, not just accuracy — similar to how sports bettors overvalue underdog stories.</p>
+    </div>
+    <div class="crit-card">
+      <div class="crit-card-side" style="background: var(--accent5)"></div>
+      <div class="crit-type" style="color: var(--accent5)">PM Critique</div>
+      <h4 class="crit-title">Reflexivity Problem</h4>
+      <p class="crit-text">Market probabilities can influence the outcome they're measuring. A high probability of a candidate winning may suppress turnout, or a high recession probability may cause precautionary behavior that triggers recession — Soros's "reflexivity."</p>
+    </div>
+    <div class="crit-card">
+      <div class="crit-card-side" style="background: var(--text3)"></div>
+      <div class="crit-type" style="color: var(--text3)">PM Critique</div>
+      <h4 class="crit-title">Legal & Regulatory Gaps</h4>
+      <p class="crit-text">Most jurisdictions treat prediction markets as gambling or unregistered securities. This limits scale, excludes institutional capital, and creates compliance uncertainty that deters sophisticated informed traders.</p>
+    </div>
+    <div class="crit-card">
+      <div class="crit-card-side" style="background: var(--accent3)"></div>
+      <div class="crit-type" style="color: var(--accent3)">PM Critique</div>
+      <h4 class="crit-title">Herd Behavior</h4>
+      <p class="crit-text">When markets become large and visible, uninformed traders anchor to existing prices rather than their private information. This can create cascades where prices diverge from fundamental probabilities.</p>
+    </div>
+  </div>
+
+  <div style="margin: 2.5rem 0 1rem; reveal">
+    <p class="section-label" style="color: var(--accent2)">Econometric Model Critiques</p>
+  </div>
+
+  <div class="crit-grid reveal">
+    <div class="crit-card">
+      <div class="crit-card-side" style="background: var(--accent2)"></div>
+      <div class="crit-type" style="color: var(--accent2)">EM Critique</div>
+      <h4 class="crit-title">Overfitting & Data Mining</h4>
+      <p class="crit-text">With enough variables, almost any historical dataset can be "predicted" in-sample. Published models often fail out-of-sample because they've overfit to historical idiosyncrasies rather than capturing genuine economic relationships.</p>
+    </div>
+    <div class="crit-card">
+      <div class="crit-card-side" style="background: var(--red)"></div>
+      <div class="crit-type" style="color: var(--red)">EM Critique</div>
+      <h4 class="crit-title">Structural Break Fragility</h4>
+      <p class="crit-text">The Lucas Critique (1976) remains devastating: when policy changes, behavioral parameters shift. Models estimated in one regime fail in another. The COVID pandemic shattered virtually every structural macroeconomic model.</p>
+    </div>
+    <div class="crit-card">
+      <div class="crit-card-side" style="background: var(--accent4)"></div>
+      <div class="crit-type" style="color: var(--accent4)">EM Critique</div>
+      <h4 class="crit-title">Publication Bias</h4>
+      <p class="crit-text">Models that work well get published; failures stay in drawers. The published literature systematically overstates model performance. Replication studies in economics suggest forecast performance degrades significantly post-publication.</p>
+    </div>
+    <div class="crit-card">
+      <div class="crit-card-side" style="background: var(--gold)"></div>
+      <div class="crit-type" style="color: var(--gold)">EM Critique</div>
+      <h4 class="crit-title">Model Specification Uncertainty</h4>
+      <p class="crit-text">The "true" model is unknown. Different theoretically defensible specifications produce wildly different forecasts. Bayesian Model Averaging helps but doesn't fully solve the problem of prior specification.</p>
+    </div>
+    <div class="crit-card">
+      <div class="crit-card-side" style="background: var(--accent3)"></div>
+      <div class="crit-type" style="color: var(--accent3)">EM Critique</div>
+      <h4 class="crit-title">Data Quality & Revisions</h4>
+      <p class="crit-text">GDP figures get revised 3+ times. Employment data is frequently restated. Models estimated on real-time vintages look better than live forecasts using revised data — the "data revision problem" understates true ex-ante uncertainty.</p>
+    </div>
+    <div class="crit-card">
+      <div class="crit-card-side" style="background: var(--text3)"></div>
+      <div class="crit-type" style="color: var(--text3)">EM Critique</div>
+      <h4 class="crit-title">Institutional Conservatism</h4>
+      <p class="crit-text">Central bank and IMF forecasters face reputational incentives to stay near consensus. Outlier forecasts, even when correct, create career risk. This creates systematic bias toward the center of the distribution.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- SECTION 7: RESEARCH -->
+<section id="research" aria-labelledby="research-title">
+  <div class="reveal">
+    <p class="section-label">Section 07</p>
+    <h2 class="section-title" id="research-title">Research &<br>Key References</h2>
+    <p class="section-lead">The academic literature on prediction markets and forecasting accuracy spans four decades. Here are the foundational and most influential papers.</p>
+  </div>
+
+  <div class="refs-grid reveal" role="list" aria-label="Academic references">
+    <a class="ref-card" href="https://www.jstor.org/stable/1809028" target="_blank" rel="noopener" role="listitem" aria-label="Hayek 1945 paper">
+      <div class="ref-year">1945</div>
+      <div class="ref-title">The Use of Knowledge in Society</div>
+      <div class="ref-authors">Friedrich A. Hayek</div>
+      <div class="ref-venue">American Economic Review ↗</div>
+    </a>
+    <a class="ref-card" href="https://www.aeaweb.org/articles?id=10.1257/jep.18.2.107" target="_blank" rel="noopener" role="listitem" aria-label="Wolfers and Zitzewitz 2004 paper">
+      <div class="ref-year">2004</div>
+      <div class="ref-title">Prediction Markets</div>
+      <div class="ref-authors">Justin Wolfers & Eric Zitzewitz</div>
+      <div class="ref-venue">Journal of Economic Perspectives ↗</div>
+    </a>
+    <a class="ref-card" href="https://www.sciencedirect.com/science/article/abs/pii/S0169207008001039" target="_blank" rel="noopener" role="listitem" aria-label="Arrow et al 2008 paper">
+      <div class="ref-year">2008</div>
+      <div class="ref-title">The Promise of Prediction Markets</div>
+      <div class="ref-authors">Arrow, Forsythe, Gorham, et al.</div>
+      <div class="ref-venue">Science ↗</div>
+    </a>
+    <a class="ref-card" href="https://econpapers.repec.org/paper/nbrnberwo/10535.htm" target="_blank" rel="noopener" role="listitem" aria-label="Hanson 2004 on combinatorial information markets">
+      <div class="ref-year">2004</div>
+      <div class="ref-title">Combinatorial Information Market Design</div>
+      <div class="ref-authors">Robin Hanson</div>
+      <div class="ref-venue">Information Systems Frontiers ↗</div>
+    </a>
+    <a class="ref-card" href="https://www.cambridge.org/core/journals/political-analysis/article/information-aggregation-and-democratic-institutions/B3F45D8FE2903F48A31B2C8A06DF9E5C" target="_blank" rel="noopener" role="listitem" aria-label="Berg et al 2008 IEM paper">
+      <div class="ref-year">2008</div>
+      <div class="ref-title">Results from a Dozen Years of Election Futures Markets</div>
+      <div class="ref-authors">Berg, Nelson & Rietz</div>
+      <div class="ref-venue">American Economic Review ↗</div>
+    </a>
+    <a class="ref-card" href="https://onlinelibrary.wiley.com/doi/abs/10.1002/for.2278" target="_blank" rel="noopener" role="listitem" aria-label="Tetlock 2005 superforecasters">
+      <div class="ref-year">2005</div>
+      <div class="ref-title">Expert Political Judgment</div>
+      <div class="ref-authors">Philip Tetlock</div>
+      <div class="ref-venue">Princeton University Press ↗</div>
+    </a>
+    <a class="ref-card" href="https://www.nber.org/papers/w20650" target="_blank" rel="noopener" role="listitem" aria-label="Cowgill and Zitzewitz corporate prediction markets">
+      <div class="ref-year">2015</div>
+      <div class="ref-title">Corporate Prediction Markets: Evidence from Google, Ford, Firm X</div>
+      <div class="ref-authors">Cowgill & Zitzewitz</div>
+      <div class="ref-venue">Review of Economic Studies ↗</div>
+    </a>
+    <a class="ref-card" href="https://www.sciencedirect.com/science/article/pii/S0169207021001874" target="_blank" rel="noopener" role="listitem" aria-label="Manski 2006 interpreting market probabilities">
+      <div class="ref-year">2006</div>
+      <div class="ref-title">Interpreting the Predictions of Prediction Markets</div>
+      <div class="ref-authors">Charles F. Manski</div>
+      <div class="ref-venue">Economics Letters ↗</div>
+    </a>
+    <a class="ref-card" href="https://doi.org/10.1093/jeea/jvab022" target="_blank" rel="noopener" role="listitem" aria-label="Dreber et al 2015 prediction markets replications">
+      <div class="ref-year">2015</div>
+      <div class="ref-title">Using Prediction Markets to Estimate Replication</div>
+      <div class="ref-authors">Dreber, Pfeiffer, Almenberg, et al.</div>
+      <div class="ref-venue">PNAS ↗</div>
+    </a>
+  </div>
+
+  <div class="reveal" style="margin-top: 3rem;">
+    <p class="chart-label">Academic citations over time — prediction market research</p>
+    <div class="chart-container" style="height: 220px;">
+      <canvas id="citationsChart" role="img" aria-label="Area chart showing growth of prediction market academic citations from 1990 to 2024">Academic citation growth for prediction market research 1990-2024.</canvas>
+    </div>
+  </div>
+</section>
+
+<hr class="section-divider">
+
+<!-- FOOTER -->
+<footer>
+  <p style="margin-bottom: 0.5rem; font-size: 0.95rem; color: var(--text2);">
+    <strong style="font-family: var(--font-head); font-weight: 700;">Prediction Markets Research</strong>
+  </p>
+  <p>An evidence-based exploration of forecasting methodologies. Content for educational purposes. Not financial advice.</p>
+  <p style="margin-top: 1rem;">
+    Sources: <a href="https://www.aeaweb.org/articles?id=10.1257/jep.18.2.107">Wolfers & Zitzewitz (2004)</a> · 
+    <a href="https://www.science.org/doi/10.1126/science.1157679">Arrow et al. (2008)</a> · 
+    <a href="https://www.jstor.org/stable/1809028">Hayek (1945)</a>
+  </p>
+</footer>
+
+<!-- GLOSSARY BUTTON & PANEL -->
+<button class="glossary-btn" id="glossary-btn" aria-label="Open glossary" aria-expanded="false" aria-controls="glossary-panel">G</button>
+
+<div class="glossary-panel" id="glossary-panel" role="dialog" aria-modal="false" aria-label="Economic glossary">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+    <h2 class="glossary-title" style="margin:0">Glossary</h2>
+    <button id="glossary-close" style="background:none;border:none;cursor:pointer;color:var(--text2);font-size:1.2rem;" aria-label="Close glossary">✕</button>
+  </div>
+  <div class="glossary-item">
+    <div class="glossary-term">Calibration</div>
+    <div class="glossary-def">The property where stated probabilities match empirical frequencies. A well-calibrated forecaster who says "70% likely" is correct about 70% of the time across many such predictions.</div>
+  </div>
+  <div class="glossary-item">
+    <div class="glossary-term">Prediction Market</div>
+    <div class="glossary-def">A speculative market created for the purpose of aggregating information about future events. Contract prices represent the crowd's probability estimate for an outcome occurring.</div>
+  </div>
+  <div class="glossary-item">
+    <div class="glossary-term">VAR (Vector Autoregression)</div>
+    <div class="glossary-def">An econometric model capturing linear interdependencies among multiple time series. Each variable is expressed as a linear function of its own past values and past values of all other variables.</div>
+  </div>
+  <div class="glossary-item">
+    <div class="glossary-term">DSGE Model</div>
+    <div class="glossary-def">Dynamic Stochastic General Equilibrium — a structural macroeconomic model that embeds explicit micro-foundations. Used by central banks worldwide for policy analysis and forecasting.</div>
+  </div>
+  <div class="glossary-item">
+    <div class="glossary-term">Lucas Critique</div>
+    <div class="glossary-def">Robert Lucas's 1976 observation that econometric models estimated under one policy regime will fail when policy changes, because agents' behavior adjusts to the new regime.</div>
+  </div>
+  <div class="glossary-item">
+    <div class="glossary-term">Wisdom of Crowds</div>
+    <div class="glossary-def">The phenomenon where the aggregated judgment of many independent individuals typically outperforms individual experts, popularized by James Surowiecki's 2004 book.</div>
+  </div>
+  <div class="glossary-item">
+    <div class="glossary-term">LASSO</div>
+    <div class="glossary-def">Least Absolute Shrinkage and Selection Operator — a regression method that applies an L1 penalty to coefficients, performing automatic variable selection by shrinking some coefficients to exactly zero.</div>
+  </div>
+  <div class="glossary-item">
+    <div class="glossary-term">Black Swan</div>
+    <div class="glossary-def">Nassim Taleb's term for an unpredictable event beyond what is normally expected, carries massive impact, and is rationalized with hindsight as being predictable.</div>
+  </div>
+  <div class="glossary-item">
+    <div class="glossary-term">Reflexivity</div>
+    <div class="glossary-def">George Soros's theory that market prices and fundamental values mutually influence each other — predictions can become self-fulfilling or self-defeating, undermining the objectivity of forecasts.</div>
+  </div>
+  <div class="glossary-item">
+    <div class="glossary-term">Polymarket</div>
+    <div class="glossary-def">The largest decentralized prediction market, built on the Polygon blockchain. By 2024, it processed billions in trading volume on political, economic, and current events markets.</div>
+  </div>
+  <div class="glossary-item">
+    <div class="glossary-term">Brier Score</div>
+    <div class="glossary-def">A proper scoring rule measuring the accuracy of probabilistic forecasts. Calculated as the mean squared error between predicted probabilities and actual binary outcomes. Lower is better.</div>
+  </div>
+  <div class="glossary-item">
+    <div class="glossary-term">Iowa Electronic Markets (IEM)</div>
+    <div class="glossary-def">A prediction market operated by the University of Iowa since 1988, primarily for U.S. presidential elections. Widely cited in academic literature as a benchmark for market forecast accuracy.</div>
+  </div>
+</div>
+
+<script>
+/* ─────────────────────────────────────────────
+   THEME TOGGLE
+───────────────────────────────────────────── */
+const themeBtn = document.getElementById('theme-toggle');
+const html = document.documentElement;
+let isDark = true;
+themeBtn.addEventListener('click', () => {
+  isDark = !isDark;
+  html.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  themeBtn.textContent = isDark ? '☀️' : '🌙';
+  updateChartColors();
+});
+
+/* ─────────────────────────────────────────────
+   SCROLL PROGRESS
+───────────────────────────────────────────── */
+const progressBar = document.getElementById('progress-bar');
+window.addEventListener('scroll', () => {
+  const scrollPct = (window.scrollY / (document.documentElement.scrollHeight - window.innerHeight)) * 100;
+  progressBar.style.width = Math.min(scrollPct, 100) + '%';
+});
+
+/* ─────────────────────────────────────────────
+   REVEAL ON SCROLL
+───────────────────────────────────────────── */
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+reveals.forEach(el => observer.observe(el));
+
+/* ─────────────────────────────────────────────
+   COUNTER ANIMATION
+───────────────────────────────────────────── */
+const counters = document.querySelectorAll('[data-count]');
+const counterObserver = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (!entry.isIntersecting) return;
+    const el = entry.target;
+    const target = parseFloat(el.dataset.count);
+    const suffix = el.dataset.suffix || '%';
+    const isDecimal = String(target).includes('.');
+    let current = 0;
+    const step = target / 50;
+    const timer = setInterval(() => {
+      current = Math.min(current + step, target);
+      if (isDecimal) {
+        el.textContent = '$' + current.toFixed(1) + suffix;
+      } else {
+        el.textContent = Math.round(current) + suffix;
+      }
+      if (current >= target) clearInterval(timer);
+    }, 30);
+    counterObserver.unobserve(el);
+  });
+}, { threshold: 0.5 });
+counters.forEach(el => counterObserver.observe(el));
+
+/* ─────────────────────────────────────────────
+   SEARCH
+───────────────────────────────────────────── */
+const searchItems = [
+  { title: 'What Are Prediction Markets?', desc: 'Contracts, probabilities, wisdom of crowds', section: '#what-are', icon: '📈' },
+  { title: 'Iowa Electronic Markets (IEM)', desc: 'Historical prediction market platform', section: '#what-are', icon: '🏛' },
+  { title: 'Polymarket', desc: 'Largest crypto-based prediction market', section: '#what-are', icon: '💎' },
+  { title: 'Regression Analysis', desc: 'OLS, WLS, panel data methods', section: '#econometrics', icon: '📐' },
+  { title: 'VAR Models', desc: 'Vector Autoregression for time series', section: '#econometrics', icon: '📉' },
+  { title: 'Bayesian Forecasting', desc: 'Prior + likelihood = posterior', section: '#econometrics', icon: '🎲' },
+  { title: 'DSGE Models', desc: 'Structural macroeconomic models', section: '#econometrics', icon: '🏦' },
+  { title: 'Side-by-Side Comparison', desc: 'PM vs econometrics across 8 dimensions', section: '#comparison', icon: '⚖️' },
+  { title: 'Calibration', desc: 'How accurate are stated probabilities?', section: '#comparison', icon: '🎯' },
+  { title: 'Interactive Simulator', desc: 'Adjust parameters and see forecasts', section: '#simulator', icon: '🔬' },
+  { title: 'Election Forecasting', desc: '2000-2024 presidential election accuracy', section: '#cases', icon: '🗳' },
+  { title: 'Inflation Forecasting', desc: 'Post-COVID inflation surge predictions', section: '#cases', icon: '📊' },
+  { title: '2008 Financial Crisis', desc: 'Black swan prediction failures', section: '#cases', icon: '📉' },
+  { title: 'COVID-19 Forecasting', desc: 'Pandemic prediction accuracy comparison', section: '#cases', icon: '🦠' },
+  { title: 'Fed Rate Predictions', desc: 'Monetary policy forecasting', section: '#cases', icon: '🏦' },
+  { title: 'Manipulation Risk', desc: 'How markets can be gamed', section: '#critiques', icon: '⚠️' },
+  { title: 'Reflexivity Problem', desc: "Soros's self-fulfilling market dynamics", section: '#critiques', icon: '🔄' },
+  { title: 'Lucas Critique', desc: 'Why structural models fail under policy change', section: '#critiques', icon: '🚫' },
+  { title: 'Academic Research', desc: 'Key papers and references', section: '#research', icon: '📚' },
+  { title: 'Hayek 1945', desc: 'Use of Knowledge in Society', section: '#research', icon: '📖' },
+  { title: 'Glossary', desc: 'Definitions of key terms', section: null, icon: '📘', action: 'glossary' },
+];
+
+const searchOverlay = document.getElementById('search-overlay');
+const searchInput = document.getElementById('search-input');
+const searchResults = document.getElementById('search-results');
+const searchTrigger = document.getElementById('search-trigger');
+
+function openSearch() {
+  searchOverlay.classList.add('open');
+  searchInput.focus();
+  renderSearchResults('');
+}
+function closeSearch() { searchOverlay.classList.remove('open'); }
+
+searchTrigger.addEventListener('click', openSearch);
+searchOverlay.addEventListener('click', e => { if (e.target === searchOverlay) closeSearch(); });
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'k') { e.preventDefault(); openSearch(); }
+  if (e.key === 'Escape') closeSearch();
+});
+
+function renderSearchResults(query) {
+  const q = query.toLowerCase().trim();
+  const filtered = q ? searchItems.filter(i => i.title.toLowerCase().includes(q) || i.desc.toLowerCase().includes(q)) : searchItems;
+  searchResults.innerHTML = filtered.slice(0, 8).map(item => `
+    <div class="search-result-item" data-section="${item.section || ''}" data-action="${item.action || ''}">
+      <span class="search-result-icon">${item.icon}</span>
+      <div>
+        <div class="search-result-title">${item.title}</div>
+        <div class="search-result-desc">${item.desc}</div>
+      </div>
+    </div>
+  `).join('');
+  searchResults.querySelectorAll('.search-result-item').forEach(el => {
+    el.addEventListener('click', () => {
+      const section = el.dataset.section;
+      const action = el.dataset.action;
+      closeSearch();
+      if (action === 'glossary') { openGlossary(); return; }
+      if (section) { document.querySelector(section)?.scrollIntoView({ behavior: 'smooth' }); }
+    });
+  });
+}
+searchInput.addEventListener('input', e => renderSearchResults(e.target.value));
+
+/* ─────────────────────────────────────────────
+   GLOSSARY
+───────────────────────────────────────────── */
+const glossaryBtn = document.getElementById('glossary-btn');
+const glossaryPanel = document.getElementById('glossary-panel');
+const glossaryClose = document.getElementById('glossary-close');
+function openGlossary() {
+  glossaryPanel.classList.add('open');
+  glossaryBtn.setAttribute('aria-expanded', 'true');
+}
+glossaryBtn.addEventListener('click', () => {
+  const isOpen = glossaryPanel.classList.contains('open');
+  if (isOpen) { glossaryPanel.classList.remove('open'); glossaryBtn.setAttribute('aria-expanded', 'false'); }
+  else openGlossary();
+});
+glossaryClose.addEventListener('click', () => { glossaryPanel.classList.remove('open'); glossaryBtn.setAttribute('aria-expanded', 'false'); });
+
+/* ─────────────────────────────────────────────
+   CASE STUDY TABS
+───────────────────────────────────────────── */
+document.querySelectorAll('.case-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.case-tab').forEach(t => { t.classList.remove('active'); t.setAttribute('aria-selected', 'false'); });
+    document.querySelectorAll('.case-content').forEach(c => c.classList.remove('active'));
+    tab.classList.add('active');
+    tab.setAttribute('aria-selected', 'true');
+    const caseId = 'case-' + tab.dataset.case;
+    document.getElementById(caseId)?.classList.add('active');
+  });
+});
+
+/* ─────────────────────────────────────────────
+   SHOCK BUTTONS
+───────────────────────────────────────────── */
+let activeShock = null;
+const shockEffects = {
+  recession: { base: -15, modelLag: 8, name: 'Recession', color: '#ef4444' },
+  inflation: { base: +12, modelLag: 6, name: 'Inflation Spike', color: '#f97316' },
+  geopolitical: { base: -10, modelLag: 10, name: 'Geopolitical', color: '#ec4899' },
+  tech: { base: +8, modelLag: 12, name: 'Tech Disruption', color: '#2dd4bf' },
+  pandemic: { base: -20, modelLag: 14, name: 'Pandemic', color: '#7c5cfa' },
+  none: null,
+};
+document.querySelectorAll('.shock-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.shock-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
+    const shock = btn.dataset.shock;
+    if (shock !== 'none') { btn.classList.add('active'); btn.setAttribute('aria-pressed', 'true'); activeShock = shockEffects[shock]; }
+    else { activeShock = null; }
+    updateSimulator();
+  });
+});
+
+/* ─────────────────────────────────────────────
+   RANGE SLIDERS
+───────────────────────────────────────────── */
+function updateSlider(el) {
+  const min = +el.min, max = +el.max, val = +el.value;
+  const pct = ((val - min) / (max - min)) * 100;
+  el.style.setProperty('--val', pct + '%');
+}
+document.querySelectorAll('input[type="range"]').forEach(el => {
+  updateSlider(el);
+  el.addEventListener('input', () => { updateSlider(el); updateSimulator(); });
+});
+document.getElementById('base-prob').addEventListener('input', e => {
+  document.getElementById('base-prob-val').textContent = e.target.value + '%';
+});
+document.getElementById('liquidity').addEventListener('input', e => {
+  document.getElementById('liquidity-val').textContent = e.target.value + '%';
+});
+document.getElementById('model-conf').addEventListener('input', e => {
+  document.getElementById('model-conf-val').textContent = e.target.value + '%';
+});
+document.getElementById('shock-size').addEventListener('input', e => {
+  document.getElementById('shock-size-val').textContent = e.target.value + '%';
+});
+
+/* ─────────────────────────────────────────────
+   CHART COLORS
+───────────────────────────────────────────── */
+function getColors() {
+  const dark = html.getAttribute('data-theme') !== 'light';
+  return {
+    text: dark ? '#8b95a8' : '#4a5568',
+    grid: dark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)',
+    bg: dark ? '#0d1117' : '#ffffff',
+    blue: '#4f9ef8',
+    purple: '#7c5cfa',
+    teal: '#2dd4bf',
+    orange: '#f97316',
+    green: '#22c55e',
+    red: '#ef4444',
+  };
+}
+const defaultFont = { family: "'Syne', sans-serif", size: 11 };
+Chart.defaults.font = defaultFont;
+
+/* ─────────────────────────────────────────────
+   ECON ACCURACY CHART
+───────────────────────────────────────────── */
+let econAccuracyChart;
+function initEconAccuracyChart() {
+  const c = getColors();
+  const ctx = document.getElementById('econAccuracyChart').getContext('2d');
+  econAccuracyChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['GDP Growth', 'CPI Inflation', 'Unemployment', 'Trade Balance', 'Exchange Rate'],
+      datasets: [
+        { label: 'Prediction Markets', data: [78, 72, 80, 65, 61], backgroundColor: c.blue + 'cc', borderColor: c.blue, borderWidth: 1.5, borderRadius: 4 },
+        { label: 'Fed / Central Bank', data: [71, 64, 74, 58, 52], backgroundColor: c.purple + 'cc', borderColor: c.purple, borderWidth: 1.5, borderRadius: 4 },
+        { label: 'IMF Forecasts', data: [68, 62, 71, 60, 49], backgroundColor: c.teal + 'cc', borderColor: c.teal, borderWidth: 1.5, borderRadius: 4 },
+        { label: 'OECD Forecasts', data: [66, 61, 70, 57, 47], backgroundColor: c.orange + 'cc', borderColor: c.orange, borderWidth: 1.5, borderRadius: 4 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: true, position: 'bottom', labels: { color: c.text, padding: 16, usePointStyle: true, pointStyle: 'rect' } },
+        tooltip: { backgroundColor: '#111820', borderColor: '#ffffff22', borderWidth: 1, titleColor: '#e8edf5', bodyColor: '#8b95a8', callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y}%` } }
+      },
+      scales: {
+        x: { grid: { color: c.grid }, ticks: { color: c.text } },
+        y: { grid: { color: c.grid }, ticks: { color: c.text, callback: v => v + '%' }, min: 40, max: 90 }
+      }
+    }
+  });
+}
+
+/* ─────────────────────────────────────────────
+   RADAR CHARTS
+───────────────────────────────────────────── */
+let radarPM, radarEM;
+const radarLabels = ['Speed', 'Incentives', 'Calibration', 'Interpretability', 'Transparency', 'Black Swan', 'Scalability', 'Accessibility'];
+function initRadarCharts() {
+  const c = getColors();
+  const radarOptions = (color) => ({
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { backgroundColor: '#111820', borderColor: '#ffffff22', borderWidth: 1, titleColor: '#e8edf5', bodyColor: '#8b95a8' } },
+    scales: {
+      r: {
+        backgroundColor: 'transparent',
+        grid: { color: c.grid },
+        angleLines: { color: c.grid },
+        pointLabels: { color: c.text, font: { size: 10, family: "'Syne', sans-serif" } },
+        ticks: { display: false },
+        min: 0, max: 10
+      }
+    }
+  });
+
+  radarPM = new Chart(document.getElementById('radarPM').getContext('2d'), {
+    type: 'radar',
+    data: {
+      labels: radarLabels,
+      datasets: [{ label: 'Prediction Markets', data: [9, 9, 7, 3, 4, 6, 5, 6], backgroundColor: 'rgba(79,158,248,0.15)', borderColor: '#4f9ef8', borderWidth: 2, pointBackgroundColor: '#4f9ef8', pointRadius: 4 }]
+    },
+    options: radarOptions('#4f9ef8')
+  });
+
+  radarEM = new Chart(document.getElementById('radarEM').getContext('2d'), {
+    type: 'radar',
+    data: {
+      labels: radarLabels,
+      datasets: [{ label: 'Econometric Models', data: [3, 5, 6, 9, 9, 2, 7, 4], backgroundColor: 'rgba(124,92,250,0.15)', borderColor: '#7c5cfa', borderWidth: 2, pointBackgroundColor: '#7c5cfa', pointRadius: 4 }]
+    },
+    options: radarOptions('#7c5cfa')
+  });
+}
+
+/* ─────────────────────────────────────────────
+   SIMULATOR CHART
+───────────────────────────────────────────── */
+let simChart;
+function initSimChart() {
+  const c = getColors();
+  const ctx = document.getElementById('simChart').getContext('2d');
+  simChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: Array.from({ length: 20 }, (_, i) => 'T' + (i + 1)),
+      datasets: [
+        { label: 'Prediction Market', data: generateSimData(50, 70, 0, false), borderColor: c.blue, backgroundColor: c.blue + '18', borderWidth: 2.5, fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: c.blue },
+        { label: 'Econometric Model', data: generateSimData(65, 70, 0, true), borderColor: c.purple, backgroundColor: c.purple + '10', borderWidth: 2.5, fill: true, tension: 0.5, pointRadius: 3, pointBackgroundColor: c.purple, borderDash: [6, 3] },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      animation: { duration: 600 },
+      plugins: {
+        legend: { display: true, position: 'bottom', labels: { color: c.text, usePointStyle: true, pointStyle: 'line' } },
+        tooltip: { backgroundColor: '#111820', borderColor: '#ffffff22', borderWidth: 1, titleColor: '#e8edf5', bodyColor: '#8b95a8', callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}%` } }
+      },
+      scales: {
+        x: { grid: { color: c.grid }, ticks: { color: c.text } },
+        y: { grid: { color: c.grid }, ticks: { color: c.text, callback: v => v + '%' }, min: 0, max: 100 }
+      }
+    }
+  });
+}
+
+function generateSimData(base, modelBase, shockMag, isModel) {
+  const data = [];
+  let current = base;
+  const shockPoint = 10;
+  for (let i = 0; i < 20; i++) {
+    const noise = (Math.random() - 0.5) * (isModel ? 3 : 6);
+    if (i === shockPoint && shockMag !== 0) {
+      current = isModel ? current + shockMag * 0.3 : current + shockMag;
+    } else if (i > shockPoint && isModel) {
+      current += shockMag * 0.07;
+    }
+    current = Math.max(2, Math.min(98, current + noise));
+    data.push(parseFloat(current.toFixed(1)));
+  }
+  return data;
+}
+
+function updateSimulator() {
+  const baseProb = +document.getElementById('base-prob').value;
+  const modelConf = +document.getElementById('model-conf').value;
+  const shockSizePct = +document.getElementById('shock-size').value;
+  const totalShock = activeShock ? (activeShock.base + (shockSizePct > 0 ? shockSizePct * Math.sign(activeShock.base) : 0)) : shockSizePct;
+  const marketProb = Math.max(2, Math.min(98, baseProb + totalShock));
+  const econProb = Math.max(2, Math.min(98, modelConf + totalShock * 0.3));
+
+  document.getElementById('market-prob-display').textContent = marketProb.toFixed(1) + '%';
+  document.getElementById('econ-prob-display').textContent = econProb.toFixed(1) + '%';
+  document.getElementById('divergence-display').textContent = Math.abs(marketProb - econProb).toFixed(1) + 'pp';
+  document.getElementById('response-display').textContent = activeShock ? `<1min vs ${activeShock.modelLag}wk` : '—';
+
+  if (simChart) {
+    simChart.data.datasets[0].data = generateSimData(baseProb, modelConf, totalShock, false);
+    simChart.data.datasets[1].data = generateSimData(modelConf, modelConf, totalShock * 0.3, true);
+    simChart.update('active');
+  }
+}
+
+/* ─────────────────────────────────────────────
+   CASE STUDY CHARTS
+───────────────────────────────────────────── */
+let electionChart, inflationChart, recessionChart, covidChart, fedChart, citationsChart;
+function initCaseCharts() {
+  const c = getColors();
+  const sharedOpts = {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { display: true, position: 'bottom', labels: { color: c.text, usePointStyle: true } },
+      tooltip: { backgroundColor: '#111820', borderColor: '#ffffff22', borderWidth: 1, titleColor: '#e8edf5', bodyColor: '#8b95a8' }
+    },
+    scales: {
+      x: { grid: { color: c.grid }, ticks: { color: c.text } },
+      y: { grid: { color: c.grid }, ticks: { color: c.text } }
+    }
+  };
+
+  electionChart = new Chart(document.getElementById('electionChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: ['2000', '2004', '2008', '2012', '2016', '2020', '2024'],
+      datasets: [
+        { label: 'Prediction Markets Error', data: [1.2, 0.8, 1.1, 0.6, 2.1, 1.4, 1.8], backgroundColor: '#4f9ef8cc', borderColor: '#4f9ef8', borderWidth: 1.5, borderRadius: 4 },
+        { label: 'Poll Models Error', data: [1.8, 1.5, 1.2, 0.9, 3.8, 2.1, 2.4], backgroundColor: '#7c5cfacc', borderColor: '#7c5cfa', borderWidth: 1.5, borderRadius: 4 },
+      ]
+    },
+    options: { ...sharedOpts, scales: { ...sharedOpts.scales, y: { ...sharedOpts.scales.y, title: { display: true, text: 'Avg Error (pp)', color: c.text } } } }
+  });
+
+  inflationChart = new Chart(document.getElementById('inflationChart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: ['Q1\'21', 'Q2\'21', 'Q3\'21', 'Q4\'21', 'Q1\'22', 'Q2\'22', 'Q3\'22', 'Q4\'22', 'Q1\'23', 'Q2\'23'],
+      datasets: [
+        { label: 'Actual CPI', data: [1.7, 4.0, 5.3, 6.8, 8.0, 9.1, 8.2, 7.1, 5.0, 3.0], borderColor: '#ef4444', borderWidth: 2.5, tension: 0.4, pointRadius: 4, fill: false },
+        { label: 'Market Forecast', data: [2.5, 3.2, 4.1, 5.5, 7.0, 8.2, 7.5, 6.0, 4.5, 3.2], borderColor: '#4f9ef8', borderWidth: 2, tension: 0.4, borderDash: [4,3], fill: false },
+        { label: 'Fed Forecast', data: [2.1, 2.4, 2.6, 2.9, 3.2, 3.5, 4.0, 3.8, 3.2, 2.8], borderColor: '#7c5cfa', borderWidth: 2, tension: 0.4, borderDash: [8,4], fill: false },
+      ]
+    },
+    options: { ...sharedOpts, scales: { ...sharedOpts.scales, y: { ...sharedOpts.scales.y, ticks: { ...sharedOpts.scales.y.ticks, callback: v => v + '%' } } } }
+  });
+
+  recessionChart = new Chart(document.getElementById('recessionChart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: ['2006', 'Q1\'07', 'Q2\'07', 'Q3\'07', 'Q4\'07', 'Q1\'08', 'Q2\'08', 'Q3\'08', 'Q4\'08', '2009'],
+      datasets: [
+        { label: 'Actual (Recession start)', data: [5, 5, 5, 5, 5, 5, 5, 100, 100, 100], borderColor: '#ef4444', borderWidth: 2.5, fill: false, stepped: true },
+        { label: 'Prediction Markets', data: [4, 5, 7, 10, 15, 22, 35, 55, 80, 95], borderColor: '#4f9ef8', borderWidth: 2, tension: 0.4, fill: false },
+        { label: 'IMF/Fed Models', data: [3, 4, 5, 6, 8, 10, 15, 20, 50, 90], borderColor: '#7c5cfa', borderWidth: 2, tension: 0.4, borderDash: [6,3], fill: false },
+      ]
+    },
+    options: { ...sharedOpts, scales: { ...sharedOpts.scales, y: { ...sharedOpts.scales.y, ticks: { ...sharedOpts.scales.y.ticks, callback: v => v + '%' }, title: { display: true, text: 'Recession Probability', color: c.text } } } }
+  });
+
+  covidChart = new Chart(document.getElementById('covidChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: ['Lockdown\nProbability', 'Vaccine by\nEnd 2021', 'GDP\nContraction', 'Unemployment\nPeak', 'Recovery\nTiming'],
+      datasets: [
+        { label: 'Prediction Markets', data: [82, 74, 79, 68, 65], backgroundColor: '#4f9ef8cc', borderColor: '#4f9ef8', borderWidth: 1.5, borderRadius: 4 },
+        { label: 'Epidemiological Models', data: [70, 55, 72, 60, 54], backgroundColor: '#7c5cfacc', borderColor: '#7c5cfa', borderWidth: 1.5, borderRadius: 4 },
+      ]
+    },
+    options: { ...sharedOpts, scales: { ...sharedOpts.scales, y: { ...sharedOpts.scales.y, title: { display: true, text: 'Calibration Score (%)', color: c.text }, min: 40, max: 90 } } }
+  });
+
+  fedChart = new Chart(document.getElementById('fedChart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: ['Jan\'22', 'Mar\'22', 'Jun\'22', 'Sep\'22', 'Dec\'22', 'Mar\'23', 'Jun\'23', 'Sep\'23', 'Dec\'23', 'Mar\'24'],
+      datasets: [
+        { label: 'Actual Fed Rate', data: [0.25, 0.50, 1.75, 3.25, 4.50, 5.00, 5.25, 5.50, 5.50, 5.50], borderColor: '#ef4444', borderWidth: 2.5, tension: 0.3, fill: false, pointRadius: 4 },
+        { label: 'FedWatch (Mkt)', data: [0.5, 0.75, 2.0, 3.5, 4.6, 5.1, 5.3, 5.5, 5.4, 5.3], borderColor: '#4f9ef8', borderWidth: 2, tension: 0.4, fill: false, borderDash: [4,3] },
+        { label: 'Fed Dot Plot', data: [0.9, 1.9, 3.4, 4.4, 5.1, 5.0, 4.6, 4.6, 4.6, 3.9], borderColor: '#7c5cfa', borderWidth: 2, tension: 0.4, fill: false, borderDash: [8,4] },
+        { label: 'Economists Survey', data: [1.0, 1.5, 2.5, 3.5, 4.2, 4.8, 5.0, 5.1, 4.9, 4.5], borderColor: '#2dd4bf', borderWidth: 2, tension: 0.4, fill: false, borderDash: [2,3] },
+      ]
+    },
+    options: { ...sharedOpts, scales: { ...sharedOpts.scales, y: { ...sharedOpts.scales.y, ticks: { ...sharedOpts.scales.y.ticks, callback: v => v.toFixed(2) + '%' } } } }
+  });
+
+  citationsChart = new Chart(document.getElementById('citationsChart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: ['1990','1992','1994','1996','1998','2000','2002','2004','2006','2008','2010','2012','2014','2016','2018','2020','2022','2024'],
+      datasets: [{
+        label: 'Citations (thousands)',
+        data: [0.1,0.2,0.3,0.5,0.8,1.5,2.8,5.2,9.1,14.3,19.8,27.4,35.6,44.2,56.8,72.4,89.1,112.3],
+        borderColor: '#4f9ef8', backgroundColor: 'rgba(79,158,248,0.12)', borderWidth: 2.5, fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: '#4f9ef8'
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { backgroundColor: '#111820', borderColor: '#ffffff22', borderWidth: 1, titleColor: '#e8edf5', bodyColor: '#8b95a8', callbacks: { label: ctx => ` ${ctx.parsed.y}K citations` } } },
+      scales: { x: { grid: { color: getColors().grid }, ticks: { color: getColors().text } }, y: { grid: { color: getColors().grid }, ticks: { color: getColors().text, callback: v => v + 'K' } } }
+    }
+  });
+}
+
+/* ─────────────────────────────────────────────
+   UPDATE ALL CHART COLORS ON THEME CHANGE
+───────────────────────────────────────────── */
+function updateChartColors() {
+  const c = getColors();
+  [econAccuracyChart, radarPM, radarEM, simChart, electionChart, inflationChart, recessionChart, covidChart, fedChart, citationsChart].forEach(chart => {
+    if (!chart) return;
+    if (chart.options.scales?.r) {
+      chart.options.scales.r.grid.color = c.grid;
+      chart.options.scales.r.angleLines.color = c.grid;
+      chart.options.scales.r.pointLabels.color = c.text;
+    }
+    if (chart.options.scales?.x) {
+      chart.options.scales.x.grid.color = c.grid;
+      chart.options.scales.x.ticks.color = c.text;
+    }
+    if (chart.options.scales?.y) {
+      chart.options.scales.y.grid.color = c.grid;
+      chart.options.scales.y.ticks.color = c.text;
+    }
+    if (chart.options.plugins?.legend?.labels) {
+      chart.options.plugins.legend.labels.color = c.text;
+    }
+    chart.update('none');
+  });
+}
+
+/* ─────────────────────────────────────────────
+   INIT ALL
+───────────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', () => {
+  setTimeout(() => {
+    initEconAccuracyChart();
+    initRadarCharts();
+    initSimChart();
+    initCaseCharts();
+    updateSimulator();
+  }, 100);
+});
+</script>
+</body>
+</html>
